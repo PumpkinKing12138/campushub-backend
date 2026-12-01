@@ -1,8 +1,10 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
+import security from "eslint-plugin-security";
 
 export default tseslint.config(
   { ignores: ["dist/**", "node_modules/**"] },
+    security.configs.recommended,
   {
     files: ["src/**/*.ts"],
     extends: [

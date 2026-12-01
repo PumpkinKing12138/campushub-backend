@@ -40,7 +40,7 @@ test("cancels a confirmed reservation and saves its new status", async () => {
     endTime: "2030-04-10T13:00:00.000Z",
   });
 
-  const cancelled = await cancelReservation(booking.id);
+  const cancelled = await cancelReservation(booking.id, booking.userId);
   const expected = { ...booking, status: "CANCELLED" };
 
   expect(cancelled).toEqual(expected);

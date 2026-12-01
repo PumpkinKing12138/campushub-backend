@@ -1,8 +1,35 @@
-import { expect, test } from "@jest/globals";
+import { randomBytes } from "node:crypto";
+import { sign } from "jsonwebtoken";
+import { afterAll, beforeAll, expect, test } from "@jest/globals";
 import request from "supertest";
 import { app } from "../../app";
 import { ResourceModel } from "../../models/Resource.model";
 import { ReservationModel } from "../../models/Reservation.model";
+
+
+const testSecret = randomBytes(32).toString("hex");
+const previousSecret = process.env.JWT_SECRET;
+
+beforeAll((): void => {
+  process.env.JWT_SECRET = testSecret;
+});
+
+afterAll((): void => {
+  if (previousSecret === undefined) {
+    delete process.env.JWT_SECRET;
+  } else {
+    process.env.JWT_SECRET = previousSecret;
+  }
+});
+
+function bearerFor(userId: string): string {
+  const token = sign({}, testSecret, {
+    algorithm: "HS256",
+    subject: userId,
+    expiresIn: "5m",
+  });
+  return `Bearer ${token}`;
+}
 
 test("POST /api/v1/reservations returns 201 for a valid booking", async () => {
   const room = await ResourceModel.create({
@@ -20,6 +47,7 @@ test("POST /api/v1/reservations returns 201 for a valid booking", async () => {
 
   const response = await request(app)
     .post("/api/v1/reservations")
+    .set("Authorization", bearerFor(booking.userId))
     .send(booking)
     .expect(201);
 
@@ -40,6 +68,7 @@ test("POST /api/v1/reservations returns 409 for overlapping bookings", async () 
 
   await request(app)
     .post("/api/v1/reservations")
+    .set("Authorization", bearerFor("student-1"))
     .send({
       resourceId,
       userId: "student-1",
@@ -50,6 +79,7 @@ test("POST /api/v1/reservations returns 409 for overlapping bookings", async () 
 
   const response = await request(app)
     .post("/api/v1/reservations")
+    .set("Authorization", bearerFor("student-2"))
     .send({
       resourceId,
       userId: "student-2",
@@ -109,6 +139,7 @@ test("PATCH cancel returns 200 and the cancelled reservation", async () => {
 
   const created = await request(app)
     .post("/api/v1/reservations")
+    .set("Authorization", bearerFor("student-3"))
     .send({
       resourceId: room._id.toString(),
       userId: "student-3",
@@ -121,6 +152,7 @@ test("PATCH cancel returns 200 and the cancelled reservation", async () => {
 
   const response = await request(app)
     .patch(`/api/v1/reservations/${createdBody.id}/cancel`)
+    .set("Authorization", bearerFor("student-3"))
     .expect(200);
 
   expect(response.body).toEqual({ ...created.body, status: "CANCELLED" });
@@ -131,6 +163,7 @@ test("PATCH cancel returns 404 when the reservation does not exist", async () =>
 
   const response = await request(app)
     .patch(`/api/v1/reservations/${missingId}/cancel`)
+    .set("Authorization", bearerFor("student-1"))
     .expect(404);
 
   expect(response.body).toMatchObject({ code: "NOT_FOUND" });
@@ -153,6 +186,7 @@ test("PATCH confirm changes a pending reservation to confirmed", async () => {
 
   const response = await request(app)
     .patch(`/api/v1/reservations/${pending.id}/confirm`)
+    .set("Authorization", bearerFor(pending.userId))
     .expect(200);
 
   expect(response.body).toMatchObject({
@@ -169,6 +203,7 @@ test("PATCH confirm returns 404 when the reservation does not exist", async () =
 
   const response = await request(app)
     .patch(`/api/v1/reservations/${missingId}/confirm`)
+    .set("Authorization", bearerFor("student-1"))
     .expect(404);
 
   expect(response.body).toMatchObject({ code: "NOT_FOUND" });
@@ -209,6 +244,7 @@ test("POST /api/v1/reservations returns 400 when endTime is missing", async () =
 
   const response = await request(app)
     .post("/api/v1/reservations")
+    .set("Authorization", bearerFor("student-5"))
     .send({
       resourceId: room._id.toString(),
       userId: "student-5",
@@ -217,5 +253,81 @@ test("POST /api/v1/reservations returns 400 when endTime is missing", async () =
     .expect(400);
 
   expect(response.body).toMatchObject({ code: "VALIDATION_ERROR" });
+  expect(await ReservationModel.countDocuments()).toBe(0);
+});
+
+test("reservation lists require authentication", async (): Promise<void> => {
+  await request(app).get("/api/v1/reservations/user/student-1").expect(401);
+});
+
+test("only the owner can view their reservation list", async (): Promise<void> => {
+  await request(app)
+    .get("/api/v1/reservations/user/student-1")
+    .set("Authorization", bearerFor("student-1"))
+    .expect(200, []);
+
+  await request(app)
+    .get("/api/v1/reservations/user/student-1")
+    .set("Authorization", bearerFor("student-2"))
+    .expect(403);
+});
+
+test.each(["cancel", "confirm"])(
+  "only the owner can %s a pending reservation",
+  async (action: string): Promise<void> => {
+    const room = await ResourceModel.create({
+      name: "Test Room",
+      type: "ROOM",
+      location: "Library",
+    });
+    const pending = await ReservationModel.create({
+      resourceId: room._id,
+      userId: "student-1",
+      startTime: new Date("2030-04-10T14:00:00Z"),
+      endTime: new Date("2030-04-10T15:00:00Z"),
+      status: "PENDING",
+    });
+
+    await request(app)
+      .patch(`/api/v1/reservations/${pending._id.toString()}/${action}`)
+      .set("Authorization", bearerFor("student-2"))
+      .expect(404);
+    const saved = await ReservationModel.findById(pending._id);
+    expect(saved?.status).toBe("PENDING");
+  },
+);
+
+test("reservation creation rejects an extra field", async (): Promise<void> => {
+  await request(app)
+    .post("/api/v1/reservations")
+    .set("Authorization", bearerFor("student-1"))
+    .send({
+      resourceId: "000000000000000000000001",
+      userId: "student-1",
+      startTime: "2030-04-10T14:00:00Z",
+      endTime: "2030-04-10T15:00:00Z",
+      note: "extra field",
+    })
+    .expect(400)
+    .expect((res): void => {
+      expect(res.body).toMatchObject({
+        code: "VALIDATION_ERROR",
+        message: expect.stringContaining("Provide only"),
+      });
+    });
+  expect(await ReservationModel.countDocuments()).toBe(0);
+});
+
+test("a student can only create their own booking", async (): Promise<void> => {
+  await request(app)
+    .post("/api/v1/reservations")
+    .set("Authorization", bearerFor("student-1"))
+    .send({
+      resourceId: "000000000000000000000001",
+      userId: "student-2",
+      startTime: "2030-04-10T14:00:00Z",
+      endTime: "2030-04-10T15:00:00Z",
+    })
+    .expect(403);
   expect(await ReservationModel.countDocuments()).toBe(0);
 });

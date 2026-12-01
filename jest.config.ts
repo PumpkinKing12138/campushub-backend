@@ -1,6 +1,7 @@
 import type { Config } from "jest";
 
 const config: Config = {
+  roots: ["<rootDir>/src"],
   preset: "ts-jest",
   testEnvironment: "node",
   setupFilesAfterEnv: ["<rootDir>/src/test/setup.ts"],

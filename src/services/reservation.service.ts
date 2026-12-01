@@ -100,6 +100,7 @@ export async function createReservation(
 
 export async function cancelReservation(
   id: string,
+  userId: string,
 ): Promise<Reservation | null> {
   if (!Types.ObjectId.isValid(id)) {
     throw new ReservationError(
@@ -108,8 +109,8 @@ export async function cancelReservation(
     );
   }
 
-  const record = await ReservationModel.findByIdAndUpdate(
-    id,
+  const record = await ReservationModel.findOneAndUpdate(
+    { _id: id, userId },
     { $set: { status: "CANCELLED" } },
     { returnDocument: "after", runValidators: true },
   )
@@ -132,6 +133,7 @@ export async function cancelReservation(
 
 export async function confirmReservation(
   id: string,
+  userId: string
 ): Promise<Reservation | null> {
   if (!Types.ObjectId.isValid(id)) {
     throw new ReservationError(
@@ -141,14 +143,16 @@ export async function confirmReservation(
   }
 
   const updated = await ReservationModel.findOneAndUpdate(
-    { _id: id, status: "PENDING" },
+    { _id: id, userId, status: "PENDING" },
     { $set: { status: "CONFIRMED" } },
     { returnDocument: "after", runValidators: true },
   )
     .lean()
     .exec();
 
-  const record = updated ?? (await ReservationModel.findById(id).lean().exec());
+  const record =
+    updated ??
+    (await ReservationModel.findOne({ _id: id, userId }).lean().exec());
 
   if (record === null) {
     return null;
