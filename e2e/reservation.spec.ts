@@ -6,6 +6,8 @@ import { existsSync } from 'node:fs';
 
 if (existsSync('.env')) loadEnvFile('.env');
 
+const apiBase = process.env.E2E_API_BASE_URL || '';
+
 function tokenFor(studentId: string): string {
   const secret = process.env.JWT_SECRET;
   if (!secret) throw new Error('Set JWT_SECRET for local reservation tests.');
@@ -45,7 +47,7 @@ test('a student successfully reserves an available study room', async ({ page })
     };
   });
 
-  const resourcesResponse = await page.request.get('/api/v1/resources?type=ROOM');
+  const resourcesResponse = await page.request.get(apiBase + '/api/v1/resources?type=ROOM');
   await expect(resourcesResponse).toBeOK();
   const rooms: { id: string; name: string }[] = await resourcesResponse.json();
   const room = rooms.find(resource => resource.name === roomName);
@@ -80,7 +82,7 @@ test('a student successfully reserves an available study room', async ({ page })
     await expect(entry.getByText(`End: ${slot.endText}`, { exact: true })).toBeVisible();
   } finally {
     const cleanup = await page.request.patch(
-      `/api/v1/reservations/${reservation.id}/cancel`, { headers: { Authorization: `Bearer ${tokenFor('user-456')}` } }
+      `${apiBase}/api/v1/reservations/${reservation.id}/cancel`, { headers: { Authorization: `Bearer ${tokenFor('user-456')}` } }
     );
     await expect(cleanup).toBeOK();
   }
@@ -92,7 +94,7 @@ test('a student cannot reserve an already-booked resource', async ({ page }) => 
   await page.getByRole('button', { name: 'Continue' }).click();
 
   const printerName = '3D Printer A';
-  const resources = await page.request.get('/api/v1/resources?type=EQUIPMENT');
+  const resources = await page.request.get(apiBase + '/api/v1/resources?type=EQUIPMENT');
   await expect(resources).toBeOK();
 
   const equipment: { id: string; name: string }[] = await resources.json();
@@ -118,7 +120,7 @@ test('a student cannot reserve an already-booked resource', async ({ page }) => 
   });
 
   // Reserve the printer as a different student before the UI attempt.
-  const setup = await page.request.post('/api/v1/reservations', {
+  const setup = await page.request.post(apiBase + '/api/v1/reservations', {
     headers: { Authorization: `Bearer ${tokenFor('user-123')}` },
     data: {
       resourceId: printer.id,
@@ -174,7 +176,7 @@ test('a student cannot reserve an already-booked resource', async ({ page }) => 
     await expect(duplicateEntry).toHaveCount(0);
   } finally {
     for (const id of createdIds) {
-      const cleanup = await page.request.patch(`/api/v1/reservations/${id}/cancel`, { headers: { Authorization: `Bearer ${tokenFor(id === existing.id ? 'user-123' : 'user-456')}` } });
+      const cleanup = await page.request.patch(`${apiBase}/api/v1/reservations/${id}/cancel`, { headers: { Authorization: `Bearer ${tokenFor(id === existing.id ? 'user-123' : 'user-456')}` } });
       await expect(cleanup).toBeOK();
     }
   }

@@ -22,6 +22,14 @@ Run the compiled seed and token commands in a trusted environment configured for
 
 ## Public verification
 
-Live application URL: pending provisioning.
-Live API health URL: pending provisioning.
-Public reservation check: pending. Open the live site, sign in with the test student token, select a seeded room and book an available future time. Verify the POST returns 201 and that the reservation appears in My Bookings.
+Live application URL: https://campushub-client.onrender.com
+Live API health URL: https://campushub-api-6as5.onrender.com/api/v1/health
+Public reservation check: passed on December 7, 2026. Chromium completed both the successful reservation and conflict rejection scenarios against the public frontend, Render API, and Atlas database. Test reservations were cancelled after verification. Open the live site, sign in with the test student token, select a seeded room and book an available future time. Verify the POST returns 201 and that the reservation appears in My Bookings.
+
+## Verified deployment
+
+Both Compose images built successfully and all three containers passed health checks. Backend Jest: 26 tests passed. Chromium against Compose: 2 tests passed. Chromium against the public deployment: 2 tests passed. Frontend and backend builds and lint completed; backend lint reported two existing security warnings.
+
+Atlas uses the free CampusHub cluster in AWS Oregon. The application database user has readWrite access to campushub. Render outbound ranges 74.220.48.0/24 and 74.220.56.0/24 were allowed.
+
+The UI accepts an administrator-issued, one-hour student token. Tokens are retained in memory and cleared on sign out or page reload. The JWT signing secret belongs only in the trusted administrative environment and API service.
