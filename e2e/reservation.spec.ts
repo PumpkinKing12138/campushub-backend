@@ -1,7 +1,21 @@
 import { expect, test } from '@playwright/test';
 
+import { sign } from 'jsonwebtoken';
+import { loadEnvFile } from 'node:process';
+import { existsSync } from 'node:fs';
+
+if (existsSync('.env')) loadEnvFile('.env');
+
+function tokenFor(studentId: string): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) throw new Error('Set JWT_SECRET for local reservation tests.');
+  return sign({}, secret, { subject: studentId, expiresIn: '5m' });
+}
+
 test('a student successfully reserves an available study room', async ({ page }) => {
   await page.goto('/');
+  await page.getByLabel('Access Token').fill(tokenFor('user-456'));
+  await page.getByRole('button', { name: 'Continue' }).click();
 
   const roomName = 'Study Room 302';
   await page.getByRole('button', { name: 'ROOM', exact: true }).click();
@@ -66,7 +80,7 @@ test('a student successfully reserves an available study room', async ({ page })
     await expect(entry.getByText(`End: ${slot.endText}`, { exact: true })).toBeVisible();
   } finally {
     const cleanup = await page.request.patch(
-      `/api/v1/reservations/${reservation.id}/cancel`
+      `/api/v1/reservations/${reservation.id}/cancel`, { headers: { Authorization: `Bearer ${tokenFor('user-456')}` } }
     );
     await expect(cleanup).toBeOK();
   }
@@ -74,6 +88,8 @@ test('a student successfully reserves an available study room', async ({ page })
 
 test('a student cannot reserve an already-booked resource', async ({ page }) => {
   await page.goto('/');
+  await page.getByLabel('Access Token').fill(tokenFor('user-456'));
+  await page.getByRole('button', { name: 'Continue' }).click();
 
   const printerName = '3D Printer A';
   const resources = await page.request.get('/api/v1/resources?type=EQUIPMENT');
@@ -103,6 +119,7 @@ test('a student cannot reserve an already-booked resource', async ({ page }) => 
 
   // Reserve the printer as a different student before the UI attempt.
   const setup = await page.request.post('/api/v1/reservations', {
+    headers: { Authorization: `Bearer ${tokenFor('user-123')}` },
     data: {
       resourceId: printer.id,
       userId: 'user-123',
@@ -149,7 +166,7 @@ test('a student cannot reserve an already-booked resource', async ({ page }) => 
       bookings.getByRole('button', { name: 'Refresh Bookings' }).click(),
     ]);
     expect([200, 304], 'Refresh Bookings HTTP status').toContain(refresh.status());
-    await expect(bookings.getByRole('list')).toBeVisible();
+    await expect(bookings.getByText('You have no active reservations.').or(bookings.getByRole('listitem').first())).toBeVisible();
 
     const duplicateEntry = bookings.getByRole('listitem')
       .filter({ has: page.getByText(`Resource ID: ${printer.id}`, { exact: true }) })
@@ -157,7 +174,7 @@ test('a student cannot reserve an already-booked resource', async ({ page }) => 
     await expect(duplicateEntry).toHaveCount(0);
   } finally {
     for (const id of createdIds) {
-      const cleanup = await page.request.patch(`/api/v1/reservations/${id}/cancel`);
+      const cleanup = await page.request.patch(`/api/v1/reservations/${id}/cancel`, { headers: { Authorization: `Bearer ${tokenFor(id === existing.id ? 'user-123' : 'user-456')}` } });
       await expect(cleanup).toBeOK();
     }
   }
