@@ -5,10 +5,12 @@ import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { healthRouter } from "./routes/health.routes";
 import reservationRouter from "./routes/reservation.routes";
 import resourceRouter from "./routes/resource.routes";
+import { cors } from "./middleware/cors";
 
 export const app: Express = express();
 
 app.disable("x-powered-by");
+app.use(cors);
 app.use(express.json());
 app.use("/api/v1", healthRouter);
 app.use("/api/v1", resourceRouter);
