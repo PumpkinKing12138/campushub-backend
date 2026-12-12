@@ -189,3 +189,20 @@ test('malformed resource data produces a readable error', async ({ page }) => {
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText('The server returned an invalid response.')).toBeVisible();
 });
+
+test('invalid credentials stay on the login screen and a fresh token recovers', async ({ page }) => {
+  await page.goto('/');
+  const field = page.getByLabel('Access Token');
+  const submit = page.getByRole('button', { name: 'Continue' });
+  await field.fill('invalid-test-value');
+  await submit.click();
+  await expect(page.getByRole('alert')).toContainText('Invalid or expired');
+  await expect(field).toHaveValue('');
+  await expect(page.getByRole('heading', {name: 'My Bookings'})).toHaveCount(0);
+  await field.fill(tokenFor('user-123'));
+  await submit.click();
+  await expect(page.getByRole('alert')).toContainText('student ID does not match');
+  await field.fill(tokenFor('user-456'));
+  await submit.click();
+  await expect(page.getByRole('heading', {name: 'My Bookings'})).toBeVisible();
+});

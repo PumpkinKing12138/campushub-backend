@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import {
   cancelReservation, createReservation, fetchUserReservations,
   type CreateReservationDTO, type Reservation,
@@ -20,9 +20,9 @@ interface ReservationWorkflow {
   book: (input: CreateReservationDTO) => Promise<boolean>
 }
 
-export function useReservations(userId: string): ReservationWorkflow {
-  const [reservations, setReservations] = useState<Reservation[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+export function useReservations(userId: string, initialBookings: Reservation[]): ReservationWorkflow {
+  const [reservations, setReservations] = useState<Reservation[]>(initialBookings)
+  const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [cancellingId, setCancellingId] = useState<string | null>(null)
@@ -46,11 +46,6 @@ export function useReservations(userId: string): ReservationWorkflow {
         if (version === requestVersion.current) setIsLoading(false)
       })
   }, [userId])
-
-  useEffect(() => {
-    void load()
-    return (): void => { requestVersion.current += 1 }
-  }, [load])
 
   function refresh(): void {
     setError(null)
