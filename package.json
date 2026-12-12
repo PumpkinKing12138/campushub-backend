@@ -16,6 +16,7 @@
     "test:compose": "node -r ts-node/register e2e/compose-audit.ts",
     "test:unit": "jest --runInBand --coverage --coverageReporters=text",
     "test:e2e": "npm --prefix client run build -- --mode e2e && playwright test",
+    "demo-login": "node -r ts-node/register demo-login.ts",
     "token": "node --env-file-if-exists=.env -r ts-node/register src/scripts/create-token.ts"
   },
   "keywords": [],
