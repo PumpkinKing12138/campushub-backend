@@ -26,10 +26,11 @@ For an existing active booking, the service checks whether the existing start pr
 | --- | --- | --- |
 | Jest | 29 of 29 passed in four suites | Service logic, API requests, database and CORS |
 | Coverage | Statements 91.80%, branches 88.40%, functions 100%, lines 91.59% | Controllers and services only. The Lab 7 HTML snapshot is historical. |
-| Chromium and WebKit | 3 of 3 passed in each | Successful booking, conflict and malformed response |
-| Firefox | Browser startup failed before the assertions | Windows launch error persisted after a fresh browser installation. The combined command remains unsuccessful here. |
+| Local Playwright | 9 of 9 passed in 10.9 seconds | Chromium, Firefox and WebKit each passed booking, conflict and malformed response scenarios. |
+| Integrated command | `npm.cmd test` passed in Windows PowerShell | Jest ran in 15.924 seconds. A module loading warning for jest.config.ts did not prevent the test run. |
 | Build and lint | Both production builds passed. Frontend lint passed. Backend lint reported two warnings and zero errors. | Review the existing date pattern in reservation.validation.ts and file path handling in auto-fix.ts. |
-| Compose | Configuration validated. Docker Desktop failed to start. | No new container build or runtime result is claimed. |
+| Local Compose | Three healthy containers and 3 of 3 Chromium tests passed in 3.9 seconds | The script seeded a temporary database, tested both images and removed the isolated stack. |
+| [GitHub Actions run 48950920206](https://github.com/PumpkinKing12138/campushub-backend/actions/runs/48950920206) | Passed at commit `7a6ae64` | Backend lint, type checking, Jest, frontend lint, cross-browser tests and Compose verification. |
 | Public service | Health and resource requests returned 200 with the expected origin. Three seeded resources were listed. | The configured Render branch is Lab 11. No public booking was created during this audit. |
 
-The last documented public booking run is recorded in [deployment.md](deployment.md). Verify the GitHub Actions run for the release commit, repeat the Compose checks and confirm the deployed revision before recording.
+The last documented public booking run is recorded in [deployment.md](deployment.md). Confirm the deployed revision before recording and review the final release commit's workflow separately.
