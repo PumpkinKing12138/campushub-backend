@@ -67,6 +67,7 @@ npm test
 
 - `npm run test:unit` runs Jest service and HTTP integration suites. All four coverage measures must exceed 80% across controllers and services. Use the terminal summary for the current revision. The tracked Lab 7 HTML report is historical.
 - `npm run test:e2e` builds React and runs Playwright in Chromium, Firefox and WebKit. Leave `COMPOSE_TEST_URL`, `E2E_API_BASE_URL` and `VITE_API_BASE_URL` unset for isolated tests. The test host uses loopback port 4189, an ephemeral signing key and a fresh MongoDB process. No personal credentials are needed.
+- Run `npm run test:compose` with Docker Compose 2.24.4 or newer and Chromium installed to build both images and test a fresh stack. This reserves loopback ports 13000 and 15000, keeps MongoDB internal and removes only the generated test project and its volume.
 - For a separate local Compose check, set `COMPOSE_TEST_URL=http://localhost:3000` in the shell after seeding the containers. Use the matching local signing key in `.env`. Clear overrides afterwards. Browser scenarios create and cancel real records on any external target.
 - Build production artifacts with `npm run build -- --project tsconfig.build.json` and `npm --prefix client run build`.
 

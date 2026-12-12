@@ -13,6 +13,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm run test:unit && npm run test:e2e",
+    "test:compose": "node -r ts-node/register e2e/compose-audit.ts",
     "test:unit": "jest --runInBand --coverage --coverageReporters=text",
     "test:e2e": "npm --prefix client run build -- --mode e2e && playwright test",
     "token": "node --env-file-if-exists=.env -r ts-node/register src/scripts/create-token.ts"

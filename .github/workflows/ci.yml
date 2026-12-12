@@ -71,6 +71,8 @@ jobs:
       - run: npm --prefix client run lint
       - run: npx playwright install --with-deps
       - run: npm run test:e2e
+      - name: Verify container images and booking workflow
+        run: npm run test:compose
 
   auto-fix:
     name: AI repair and verification
