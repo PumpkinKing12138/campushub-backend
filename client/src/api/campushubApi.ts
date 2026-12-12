@@ -41,7 +41,59 @@ function isErrorResponse(value: unknown): value is ErrorResponse {
   );
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+function isResource(value: unknown): value is Resource {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    typeof value.id === "string" &&
+    "name" in value &&
+    typeof value.name === "string" &&
+    "location" in value &&
+    typeof value.location === "string" &&
+    "type" in value &&
+    (value.type === "ROOM" ||
+      value.type === "LAB" ||
+      value.type === "EQUIPMENT") &&
+    "isAvailable" in value &&
+    typeof value.isAvailable === "boolean"
+  );
+}
+
+function isReservation(value: unknown): value is Reservation {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    typeof value.id === "string" &&
+    "resourceId" in value &&
+    typeof value.resourceId === "string" &&
+    "userId" in value &&
+    typeof value.userId === "string" &&
+    "startTime" in value &&
+    typeof value.startTime === "string" &&
+    "endTime" in value &&
+    typeof value.endTime === "string" &&
+    Date.parse(value.startTime) < Date.parse(value.endTime) &&
+    "status" in value &&
+    (value.status === "PENDING" ||
+      value.status === "CONFIRMED" ||
+      value.status === "CANCELLED")
+  );
+}
+
+function arrayOf<T>(
+  guard: (item: unknown) => item is T,
+): (value: unknown) => value is T[] {
+  return (value: unknown): value is T[] =>
+    Array.isArray(value) && value.every(guard);
+}
+
+async function request<T>(
+  path: string,
+  validate: (value: unknown) => value is T,
+  options: RequestInit = {},
+): Promise<T> {
   let response: Response;
 
   try {
@@ -82,7 +134,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     );
   }
 
-  if (body === null) {
+  if (!validate(body)) {
     throw new ApiError(
       response.status,
       "INVALID_RESPONSE",
@@ -90,18 +142,18 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     );
   }
 
-  return body as T;
+  return body;
 }
 
 export function fetchResources(type?: ResourceType): Promise<Resource[]> {
   const query = type ? `?type=${encodeURIComponent(type)}` : "";
-  return request<Resource[]>(`/resources${query}`);
+  return request<Resource[]>(`/resources${query}`, arrayOf(isResource));
 }
 
 export function createReservation(
   payload: CreateReservationDTO,
 ): Promise<Reservation> {
-  return request<Reservation>("/reservations", {
+  return request<Reservation>("/reservations", isReservation, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -113,12 +165,14 @@ export function createReservation(
 export function fetchUserReservations(userId: string): Promise<Reservation[]> {
   return request<Reservation[]>(
     `/reservations/user/${encodeURIComponent(userId)}`,
+    arrayOf(isReservation),
   );
 }
 
 export function cancelReservation(reservationId: string): Promise<Reservation> {
   return request<Reservation>(
     `/reservations/${encodeURIComponent(reservationId)}/cancel`,
+    isReservation,
     {
       method: "PATCH",
     },

@@ -12,7 +12,10 @@
     "lint": "eslint --flag unstable_native_nodejs_ts_config src",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "jest"
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "jest --runInBand --coverage --coverageReporters=text",
+    "test:e2e": "npm --prefix client run build -- --mode e2e && playwright test",
+    "token": "node --env-file-if-exists=.env -r ts-node/register src/scripts/create-token.ts"
   },
   "keywords": [],
   "author": "",

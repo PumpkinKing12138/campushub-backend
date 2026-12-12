@@ -1,7 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  ...(mode === 'e2e' ? { define: { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify('/api/v1') } } : {}),
   plugins: [react()],
   server: {
     proxy: {
@@ -11,4 +12,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

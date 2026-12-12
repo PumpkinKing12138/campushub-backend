@@ -3,7 +3,7 @@ import { connectToDatabase } from "../config/database";
 import { loadConfig } from "../config/environment";
 import { ResourceModel, type ResourceRecord } from "../models/Resource.model";
 
-const initialResources: ResourceRecord[] = [
+export const initialResources: ResourceRecord[] = [
   {
     name: "Study Room 302",
     type: "ROOM",
@@ -44,10 +44,11 @@ async function seedResources(): Promise<void> {
   }
 }
 
-seedResources().catch((error: unknown): void => {
-  const message =
-    error instanceof Error ? error.message : "Unknown seed error.";
+if (require.main === module)
+  seedResources().catch((error: unknown): void => {
+    const message =
+      error instanceof Error ? error.message : "Unknown seed error.";
 
-  console.error("Resource seeding failed:", message);
-  process.exitCode = 1;
-});
+    console.error("Resource seeding failed:", message);
+    process.exitCode = 1;
+  });

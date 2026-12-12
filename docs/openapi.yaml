@@ -8,6 +8,22 @@ servers:
     description: Local Development Server
 
 paths:
+  /health:
+    get:
+      summary: Check API process availability
+      responses:
+        "200":
+          description: The API is responding. This does not probe MongoDB.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+
   /resources:
     get:
       summary: List campus resources
@@ -58,7 +74,13 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/Reservation"
+      security:
+        - bearerAuth: []
       responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "201":
           description: Reservation created successfully.
           content:
@@ -96,7 +118,13 @@ paths:
           schema:
             type: string
             minLength: 1
+      security:
+        - bearerAuth: []
       responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "200":
           description: Reservations for the user, or an empty array.
           content:
@@ -130,7 +158,11 @@ paths:
           schema:
             type: string
             minLength: 1
+      security:
+        - bearerAuth: []
       responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "200":
           description: Reservation cancelled or already cancelled.
           content:
@@ -168,7 +200,11 @@ paths:
           schema:
             type: string
             minLength: 1
+      security:
+        - bearerAuth: []
       responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "200":
           description: Reservation confirmed or already confirmed.
           content:
@@ -201,6 +237,24 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized:
+      description: Missing, expired or invalid token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: The student ID does not match the authenticated identity
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
   schemas:
     Resource:
       type: object

@@ -32,7 +32,32 @@ export async function listUserReservations(
   }));
 }
 
+// Serialize writes for one resource within this API process. Separate
+// replicas would require a shared database serialization mechanism.
+const pendingWrites = new Map<string, Promise<void>>();
+
 export async function createReservation(
+  input: CreateReservationRequest,
+): Promise<Reservation> {
+  const key = input.resourceId.toLowerCase();
+  const previous = pendingWrites.get(key) ?? Promise.resolve();
+  const result = previous.then((): Promise<Reservation> =>
+    insertReservation(input),
+  );
+  // A rejected request must never block the next booking.
+  const tail = result.then(
+    (): undefined => undefined,
+    (): undefined => undefined,
+  );
+  pendingWrites.set(key, tail);
+  try {
+    return await result;
+  } finally {
+    if (pendingWrites.get(key) === tail) pendingWrites.delete(key);
+  }
+}
+
+async function insertReservation(
   input: CreateReservationRequest,
 ): Promise<Reservation> {
   const startTime = new Date(input.startTime);
@@ -133,7 +158,7 @@ export async function cancelReservation(
 
 export async function confirmReservation(
   id: string,
-  userId: string
+  userId: string,
 ): Promise<Reservation | null> {
   if (!Types.ObjectId.isValid(id)) {
     throw new ReservationError(

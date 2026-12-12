@@ -4,9 +4,9 @@ import { sign } from 'jsonwebtoken';
 import { loadEnvFile } from 'node:process';
 import { existsSync } from 'node:fs';
 
-if (existsSync('.env')) loadEnvFile('.env');
+if (process.env.COMPOSE_TEST_URL && existsSync('.env')) loadEnvFile('.env');
 
-const apiBase = process.env.E2E_API_BASE_URL || '';
+const apiBase = process.env.COMPOSE_TEST_URL ? process.env.E2E_API_BASE_URL || '' : '';
 
 function tokenFor(studentId: string): string {
   const secret = process.env.JWT_SECRET;
@@ -180,4 +180,12 @@ test('a student cannot reserve an already-booked resource', async ({ page }) => 
       await expect(cleanup).toBeOK();
     }
   }
+});
+
+test('malformed resource data produces a readable error', async ({ page }) => {
+  await page.route('**/api/v1/resources*', route => route.fulfill({ json: [{ id: 'missing-fields' }] }));
+  await page.goto('/');
+  await page.getByLabel('Access Token').fill(tokenFor('user-456'));
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('The server returned an invalid response.')).toBeVisible();
 });

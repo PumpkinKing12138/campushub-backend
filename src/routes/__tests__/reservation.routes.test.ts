@@ -331,3 +331,20 @@ test("a student can only create their own booking", async (): Promise<void> => {
     .expect(403);
   expect(await ReservationModel.countDocuments()).toBe(0);
 });
+
+test.each([
+  { secondStart: "10:30", statuses: [201, 409], count: 1 },
+  { secondStart: "11:00", statuses: [201, 201], count: 2 },
+])("simultaneous requests with second start $secondStart preserve intervals", async ({ secondStart, statuses, count }): Promise<void> => {
+  const room = await ResourceModel.create({ name: "Concurrent", type: "ROOM", location: "Library" });
+  const book = (userId: string, start: string, end: string): request.Test =>
+    request(app).post("/api/v1/reservations").set("Authorization", bearerFor(userId))
+      .send({ resourceId: room._id.toString(), userId, startTime: "2030-04-10T" + start + ":00Z", endTime: "2030-04-10T" + end + ":00Z" });
+  const results = await Promise.all([book("student-1","10:00","11:00"),book("student-2", secondStart,"12:00")]);
+  expect(results.map((result) => result.status).sort()).toEqual(statuses);
+  expect(await ReservationModel.countDocuments({ resourceId: room._id })).toBe(count);
+});
+
+test("health endpoint reports server availability", async (): Promise<void> => {
+  await request(app).get("/api/v1/health").expect(200, {status:"ok"});
+});
