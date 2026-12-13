@@ -15,6 +15,7 @@ export interface ReservationListState {
 }
 
 interface ReservationWorkflow {
+  lastCancelled: Reservation | null
   list: ReservationListState
   isSubmitting: boolean
   book: (input: CreateReservationDTO) => Promise<boolean>
@@ -22,6 +23,7 @@ interface ReservationWorkflow {
 
 export function useReservations(userId: string, initialBookings: Reservation[]): ReservationWorkflow {
   const [reservations, setReservations] = useState<Reservation[]>(initialBookings)
+  const [lastCancelled, setLastCancelled] = useState<Reservation | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -76,6 +78,7 @@ export function useReservations(userId: string, initialBookings: Reservation[]):
     setSuccess(null)
     try {
       const updated = await cancelReservation(id)
+      setLastCancelled(updated)
       setReservations(current => current.map(item => item.id === updated.id ? updated : item))
       setSuccess('Reservation cancelled successfully.')
       await load('The reservation was cancelled, but the list could not be refreshed. Please refresh the list.')
@@ -88,7 +91,7 @@ export function useReservations(userId: string, initialBookings: Reservation[]):
   }
 
   return {
-    book, isSubmitting,
+    book, isSubmitting, lastCancelled,
     list: { reservations, isLoading, cancellingId, error, success, refresh, handleCancel },
   }
 }

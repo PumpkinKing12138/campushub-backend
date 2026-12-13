@@ -3,11 +3,13 @@ import type { FormEvent, ReactElement } from 'react'
 import {
   ApiError,
   type CreateReservationDTO,
+  type Reservation,
   type Resource,
 } from '../api/campushubApi'
 import styles from './BookingForm.module.css'
 
 interface BookingFormProps {
+  lastCancelled: Reservation | null
   resource: Resource
   userId: string
   book: (input: CreateReservationDTO) => Promise<boolean>
@@ -15,6 +17,7 @@ interface BookingFormProps {
 }
 
 export default function BookingForm({
+  lastCancelled,
   resource,
   userId,
   book,
@@ -24,6 +27,19 @@ export default function BookingForm({
   const [endTime, setEndTime] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+  const [previousCancel, setPreviousCancel] = useState(lastCancelled)
+
+  if (previousCancel !== lastCancelled) {
+    setPreviousCancel(lastCancelled)
+    if (
+      lastCancelled?.resourceId === resource.id &&
+      Date.parse(lastCancelled.startTime) < Date.parse(endTime) &&
+      Date.parse(lastCancelled.endTime) > Date.parse(startTime)
+    ) {
+      setError(null)
+      setSuccess(null)
+    }
+  }
 
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
@@ -86,6 +102,10 @@ export default function BookingForm({
 
       <form
         onSubmit={handleSubmit}
+        onChange={() => {
+          setError(null)
+          setSuccess(null)
+        }}
         aria-busy={isSubmitting}
       >
         <fieldset className={styles.fields} disabled={isSubmitting}>

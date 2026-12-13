@@ -66,6 +66,7 @@ test('a student successfully reserves an available study room', async ({ page })
 
   expect(response.ok(), `Booking returned HTTP ${response.status()}`).toBe(true);
   const reservation: { id: string } = await response.json();
+  let cancelled = false;
 
   try {
     await expect(form.getByRole('status')).toHaveText(
@@ -80,11 +81,21 @@ test('a student successfully reserves an available study room', async ({ page })
     await expect(entry.getByText(`Resource ID: ${room.id}`, { exact: true })).toBeVisible();
     await expect(entry.getByText(`Start: ${slot.startText}`, { exact: true })).toBeVisible();
     await expect(entry.getByText(`End: ${slot.endText}`, { exact: true })).toBeVisible();
+    await form.getByRole('button', { name: 'Create Reservation' }).click();
+    await expect(form.getByRole('alert')).toContainText('already reserved');
+    await entry.getByRole('button', { name: `Cancel reservation ${reservation.id}` }).click();
+    await expect(bookings.getByText('Reservation cancelled successfully.')).toBeVisible();
+    cancelled = true;
+    await expect(entry).toHaveCount(0);
+    await expect(form.getByRole('alert')).toHaveCount(0);
+    await expect(form.getByLabel('Start Time')).toHaveValue(slot.start);
   } finally {
-    const cleanup = await page.request.patch(
-      `${apiBase}/api/v1/reservations/${reservation.id}/cancel`, { headers: { Authorization: `Bearer ${tokenFor('user-456')}` } }
-    );
-    await expect(cleanup).toBeOK();
+    if (!cancelled) {
+      const cleanup = await page.request.patch(
+        `${apiBase}/api/v1/reservations/${reservation.id}/cancel`, { headers: { Authorization: `Bearer ${tokenFor('user-456')}` } }
+      );
+      await expect(cleanup).toBeOK();
+    }
   }
 });
 

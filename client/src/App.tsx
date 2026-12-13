@@ -120,7 +120,7 @@ function CampusHub({
   const [selectedResource, setSelectedResource] = useState<Resource | null>(
     null,
   );
-  const { book, isSubmitting, list } = useReservations(userId, initialBookings);
+  const { book, isSubmitting, list, lastCancelled } = useReservations(userId, initialBookings);
 
   return (
     <main>
@@ -139,6 +139,7 @@ function CampusHub({
           resource={selectedResource}
           userId={userId}
           book={book}
+          lastCancelled={lastCancelled}
           isSubmitting={isSubmitting}
         />
       )}
