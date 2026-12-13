@@ -26,11 +26,11 @@ For an existing active booking, the service checks whether the existing start pr
 | --- | --- | --- |
 | Jest | 29 of 29 passed in four suites | Service logic, API requests, database and CORS |
 | Coverage | Statements 91.80%, branches 88.40%, functions 100%, lines 91.59% | Controllers and services only. The Lab 7 HTML snapshot is historical. |
-| Local Playwright | 9 of 9 passed in 10.9 seconds | Chromium, Firefox and WebKit each passed booking, conflict and malformed response scenarios. |
-| Integrated command | `npm.cmd test` passed in Windows PowerShell | Jest ran in 15.924 seconds. A module loading warning for jest.config.ts did not prevent the test run. |
+| Local Playwright | 12 of 12 passed in 12.3 seconds at `c0fd363` | Chromium, Firefox and WebKit each passed booking and cancellation, cross-user conflict, malformed response and login recovery scenarios. |
+| Integrated command | `npm.cmd test` passed in Windows PowerShell at `c0fd363` | Jest ran in 5.615 seconds. A module loading warning for jest.config.ts did not prevent the test run. |
 | Build and lint | Both production builds passed. Frontend lint passed. Backend lint reported two warnings and zero errors. | Review the existing date pattern in reservation.validation.ts and file path handling in auto-fix.ts. |
-| Local Compose | Three healthy containers and 3 of 3 Chromium tests passed in 3.9 seconds | The script seeded a temporary database, tested both images and removed the isolated stack. |
+| Earlier local Compose baseline | Three healthy containers and 3 of 3 Chromium tests passed in 3.9 seconds | This run preceded the login recovery scenario. The script seeded a temporary database, tested both images and removed the isolated stack. |
 | [GitHub Actions run 48950920206](https://github.com/PumpkinKing12138/campushub-backend/actions/runs/48950920206) | Passed at commit `7a6ae64` | Backend lint, type checking, Jest, frontend lint, cross-browser tests and Compose verification. |
-| Public service | Health and resource requests returned 200 with the expected origin. Three seeded resources were listed. | The configured Render branch is Lab 11. No public booking was created during this audit. |
+| Public service before cutover | Health and resource requests returned 200. A Study Room 302 reservation appeared as CONFIRMED. A duplicate submission showed a conflict. Cancellation restored an empty list. | Render served Lab 11 during this check. The form retained the conflict alert after cancellation. |
 
-The last documented public booking run is recorded in [deployment.md](deployment.md). Confirm the deployed revision before recording and review the final release commit's workflow separately.
+The Lab 12 form clears outdated feedback when the user changes the time or cancels an overlapping booking for the same resource. The browser test checks that cancellation removes the alert and preserves the selected start time. Confirm the deployed revision before recording and review the final release commit's workflow separately.

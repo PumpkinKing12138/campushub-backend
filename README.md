@@ -75,6 +75,6 @@ npm test
 
 Render hosts the static frontend and the API. Set `NODE_ENV=production`, the Atlas `MONGODB_URI`, a private `JWT_SECRET` and the exact HTTPS `CLIENT_ORIGIN` on the API. Set only the public API base URL ending in `/api/v1` as `VITE_API_BASE_URL` at client build time. Rebuild the client after changing it. A successful health response verifies that Express answers requests. Check the resource list and a test booking separately.
 
-The existing Render blueprint targets `lab11-deployment`. Verify the deployed revision before presenting changes from this branch. The reservation queue coordinates a single API process. Keep one replica until database-level coordination is implemented and tested.
+The Render Blueprint in `render.yaml` targets `lab12-capstone` for both services. Set the Blueprint source branch to `lab12-capstone` as well. Verify the deployed revision on each service before recording. The reservation queue coordinates a single API process. Keep one replica until database-level coordination is implemented and tested.
 
 [Deployment record](docs/deployment.md) · [Architecture audit](docs/architecture-audit.md) · [Prompt trajectory report](docs/prompt-trajectory-report.md)

@@ -3,7 +3,7 @@ services:
     name: campushub-api
     runtime: docker
     plan: free
-    branch: lab11-deployment
+    branch: lab12-capstone
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/v1/health
     envVars:
@@ -20,7 +20,7 @@ services:
   - type: web
     name: campushub-client
     runtime: static
-    branch: lab11-deployment
+    branch: lab12-capstone
     buildCommand: npm ci --prefix client && npm run build --prefix client
     staticPublishPath: ./client/dist
     envVars:

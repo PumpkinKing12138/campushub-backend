@@ -16,7 +16,7 @@ Open http://localhost:3000 and enter the ID and the one-hour token. The API heal
 
 Create a free Atlas cluster and a database user with readWrite access to the campushub database. Allow the Render API service's outbound IP ranges in Atlas. Use the Atlas driver URI with /campushub before the query string.
 
-Connect the private GitHub repository to a Render Blueprint on lab11-deployment. Supply MONGODB_URI only on the API service. Set CLIENT_ORIGIN to the exact static site HTTPS origin and VITE_API_BASE_URL to the API HTTPS origin followed by /api/v1. Verify both settings against the assigned service URLs and rebuild the static site after changing its build-time variable.
+Use the existing Render Blueprint with source branch `lab12-capstone` and path `render.yaml`. Both service branches in that file must match the Blueprint source. Check the sync preview before applying changes. Preserve the existing database connection and signing key. Supply MONGODB_URI only on the API service. Set CLIENT_ORIGIN to the exact static site HTTPS origin and VITE_API_BASE_URL to the API HTTPS origin followed by /api/v1. Verify both settings against the assigned service URLs and rebuild the static site after changing its build-time variable.
 
 Run the compiled seed and token commands in a trusted environment configured for the deployment database and signing secret. Give the test student only their short-lived token.
 
