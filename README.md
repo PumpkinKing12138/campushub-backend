@@ -4,7 +4,7 @@ CampusHub lets students find rooms, labs and equipment, reserve an available tim
 
 [Live application](https://campushub-client.onrender.com) · [API health](https://campushub-api-6as5.onrender.com/api/v1/health) · [GitHub Actions](https://github.com/PumpkinKing12138/campushub-backend/actions)
 
-**Five-minute screencast** — Recording pending. [Walkthrough plan](docs/screencast.md)
+[Watch the CampusHub screencast (5:38)](https://drive.google.com/file/d/1hgwvY88hhcMImz3xjxq0dHlbTWCjbuzY/view?usp=sharing)
 
 ## Architecture
 
